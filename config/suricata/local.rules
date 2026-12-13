@@ -1,0 +1,15 @@
+# Home SOC Lab - custom Suricata rules
+# Copy to: /etc/suricata/rules/local.rules
+# Then add it to /etc/suricata/suricata.yaml under "rule-files:" (see docs/01-lab-setup.md)
+# Reload:  sudo systemctl restart suricata   |  Validate: sudo suricata -T -c /etc/suricata/suricata.yaml
+#
+# Thresholds are deliberately simple - tune "count" if a legitimate tool trips them.
+
+# TCP SYN scan: 50+ SYN-only packets from one source within 10 seconds
+alert tcp any any -> $HOME_NET any (msg:"LAB SCAN Possible TCP SYN port scan"; flow:stateless; flags:S,12; threshold:type both, track by_src, count 50, seconds 10; classtype:attempted-recon; sid:9000001; rev:1;)
+
+# UDP scan: 30+ UDP packets from one source within 10 seconds (raise count if DNS/NTP-heavy hosts trip it)
+alert udp any any -> $HOME_NET any (msg:"LAB SCAN Possible UDP port scan"; threshold:type both, track by_src, count 30, seconds 10; classtype:attempted-recon; sid:9000002; rev:1;)
+
+# Nmap service/OS detection probes often send this HTTP User-Agent
+alert http any any -> $HOME_NET any (msg:"LAB SCAN Nmap Scripting Engine User-Agent"; flow:to_server,established; http.user_agent; content:"Nmap Scripting Engine"; nocase; classtype:attempted-recon; sid:9000003; rev:1;)

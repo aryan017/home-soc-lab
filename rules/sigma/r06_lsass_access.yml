@@ -1,0 +1,42 @@
+title: LAB R06 - Suspicious LSASS Process Access
+id: 947d0215-21bd-5c01-9f56-921bebbd0748
+description: Process opened lsass.exe with an access mask typical of credential dumping. Wazuh equivalent - rule 100130.
+references:
+    - https://car.mitre.org/analytics/CAR-2019-04-004/
+author: <YOUR NAME>
+date: 2026-11-29
+status: experimental
+tags:
+    - attack.credential-access
+    - attack.t1003.001
+logsource:
+    product: windows
+    category: process_access
+detection:
+    selection:
+        TargetImage|endswith: '\lsass.exe'
+        GrantedAccess:
+            - '0x1010'
+            - '0x1410'
+            - '0x1418'
+            - '0x1438'
+            - '0x143a'
+            - '0x1fffff'
+            - '0x1f1fff'
+            - '0x1f3fff'
+    filter_system:
+        SourceImage:
+            - 'C:\Windows\System32\svchost.exe'
+            - 'C:\Windows\System32\wininit.exe'
+            - 'C:\Windows\System32\csrss.exe'
+            - 'C:\Windows\System32\lsm.exe'
+            - 'C:\Windows\System32\services.exe'
+            - 'C:\Windows\System32\wbem\WmiPrvSE.exe'
+    filter_defender:
+        SourceImage|startswith: 'C:\ProgramData\Microsoft\Windows Defender\Platform\'
+        SourceImage|endswith: '\MsMpEng.exe'
+    condition: selection and not 1 of filter_*
+falsepositives:
+    - AV / EDR products
+    - Task Manager 'Create dump file' by an administrator
+level: high

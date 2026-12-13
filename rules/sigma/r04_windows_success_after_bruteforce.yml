@@ -1,0 +1,59 @@
+title: Windows Network or RDP Logon Success
+id: a1d31c28-af78-5a90-9a58-f443987fc7a5
+name: lab_windows_remote_logon_success
+author: <YOUR NAME>
+date: 2026-11-29
+status: experimental
+logsource:
+    product: windows
+    service: security
+detection:
+    selection:
+        EventID: 4624
+        LogonType:
+            - 3
+            - 10
+    condition: selection
+level: informational
+---
+title: Windows Logon Brute Force Burst
+id: 215a82ee-4bfd-51ee-9829-efa1bea5d891
+name: lab_windows_bruteforce_burst
+author: <YOUR NAME>
+date: 2026-11-29
+status: experimental
+correlation:
+    type: event_count
+    rules:
+        - lab_windows_failed_logon
+    group-by:
+        - IpAddress
+    timespan: 60s
+    condition:
+        gte: 8
+level: medium
+---
+title: LAB R04 - Windows Logon Success After Brute Force
+id: f08d7532-e396-5c21-8a06-99784d4f82f4
+description: |
+    Brute-force burst followed by a type 3/10 logon success from the same IP
+    within 5 minutes. Requires r03_windows_logon_bruteforce.yml. Wazuh equivalent - rule 100111.
+author: <YOUR NAME>
+date: 2026-11-29
+status: experimental
+tags:
+    - attack.credential-access
+    - attack.t1110.001
+    - attack.initial-access
+    - attack.t1078
+correlation:
+    type: temporal_ordered
+    rules:
+        - lab_windows_bruteforce_burst
+        - lab_windows_remote_logon_success
+    group-by:
+        - IpAddress
+    timespan: 5m
+falsepositives:
+    - A real user who mistyped their password several times
+level: high

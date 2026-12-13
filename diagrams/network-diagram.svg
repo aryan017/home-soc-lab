@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 620" font-family="'Segoe UI',Arial,sans-serif">
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#1f78b4"/>
+    </marker>
+    <marker id="arrowred" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#c0392b"/>
+    </marker>
+    <style>
+      .host{fill:#ffffff;stroke:#333;stroke-width:1.5;rx:8}
+      .title{font-size:15px;font-weight:700;fill:#1a1a1a}
+      .sub{font-size:11px;fill:#555}
+      .ip{font-size:11px;font-weight:700;fill:#1f78b4}
+      .logflow{stroke:#1f78b4;stroke-width:2;fill:none}
+      .attack{stroke:#c0392b;stroke-width:2;fill:none;stroke-dasharray:6 4}
+      .lbl{font-size:10px;fill:#1f78b4;font-weight:600}
+      .lblr{font-size:10px;fill:#c0392b;font-weight:600}
+      .zone{fill:#f5f8fb;stroke:#cdd9e5;stroke-width:1;stroke-dasharray:4 3;rx:10}
+    </style>
+  </defs>
+
+  <rect x="0" y="0" width="980" height="620" fill="#fcfcfd"/>
+  <text x="24" y="34" font-size="20" font-weight="700" fill="#1a1a1a">Home SOC Lab - network &amp; log flow</text>
+  <text x="24" y="54" class="sub">Isolated lab network 10.10.10.0/24 (host-only / internal vSwitch, no route to production)</text>
+
+  <!-- zone box -->
+  <rect x="24" y="70" width="932" height="500" class="zone"/>
+
+  <!-- SIEM -->
+  <g>
+    <rect x="390" y="100" width="200" height="92" class="host"/>
+    <text x="490" y="128" text-anchor="middle" class="title">SIEM server</text>
+    <text x="490" y="147" text-anchor="middle" class="sub">Wazuh 4.x (manager+indexer</text>
+    <text x="490" y="161" text-anchor="middle" class="sub">+dashboard), Ubuntu 22.04</text>
+    <text x="490" y="182" text-anchor="middle" class="ip">10.10.10.10</text>
+  </g>
+
+  <!-- Windows endpoint -->
+  <g>
+    <rect x="70" y="300" width="200" height="104" class="host"/>
+    <text x="170" y="328" text-anchor="middle" class="title">Windows endpoint</text>
+    <text x="170" y="347" text-anchor="middle" class="sub">Win 10/11 + Sysmon</text>
+    <text x="170" y="361" text-anchor="middle" class="sub">+ Wazuh agent</text>
+    <text x="170" y="375" text-anchor="middle" class="sub">Security / PS / Sysmon logs</text>
+    <text x="170" y="396" text-anchor="middle" class="ip">10.10.10.20</text>
+  </g>
+
+  <!-- Ubuntu server -->
+  <g>
+    <rect x="390" y="300" width="200" height="104" class="host"/>
+    <text x="490" y="328" text-anchor="middle" class="title">Ubuntu server</text>
+    <text x="490" y="347" text-anchor="middle" class="sub">+ Wazuh agent</text>
+    <text x="490" y="361" text-anchor="middle" class="sub">+ Suricata IDS</text>
+    <text x="490" y="375" text-anchor="middle" class="sub">auth.log / syslog / eve.json</text>
+    <text x="490" y="396" text-anchor="middle" class="ip">10.10.10.30</text>
+  </g>
+
+  <!-- Kali -->
+  <g>
+    <rect x="710" y="300" width="200" height="104" class="host" stroke="#c0392b"/>
+    <text x="810" y="328" text-anchor="middle" class="title">Kali attacker</text>
+    <text x="810" y="347" text-anchor="middle" class="sub">nmap, hydra,</text>
+    <text x="810" y="361" text-anchor="middle" class="sub">Atomic Red Team driver</text>
+    <text x="810" y="375" text-anchor="middle" class="sub">payload web server</text>
+    <text x="810" y="396" text-anchor="middle" fill="#c0392b" font-size="11" font-weight="700">10.10.10.40</text>
+  </g>
+
+  <!-- log flows (agent -> manager) -->
+  <path class="logflow" marker-end="url(#arrow)" d="M170,300 C170,230 330,210 388,180"/>
+  <text x="212" y="238" class="lbl">agent 1514/tcp</text>
+  <path class="logflow" marker-end="url(#arrow)" d="M490,300 L490,194"/>
+  <text x="500" y="250" class="lbl">agent 1514/tcp</text>
+
+  <!-- attack flows -->
+  <path class="attack" marker-end="url(#arrowred)" d="M710,352 L592,352"/>
+  <text x="604" y="344" class="lblr">scan / brute force</text>
+  <path class="attack" marker-end="url(#arrowred)" d="M710,378 C500,470 300,470 272,392"/>
+  <text x="300" y="486" class="lblr">brute force / payload pull (RDP/SMB/HTTP)</text>
+
+  <!-- analyst -->
+  <g>
+    <rect x="390" y="474" width="200" height="72" class="host" stroke="#1f78b4"/>
+    <text x="490" y="500" text-anchor="middle" class="title">Analyst browser</text>
+    <text x="490" y="519" text-anchor="middle" class="sub">Wazuh dashboard :443</text>
+    <text x="490" y="536" text-anchor="middle" class="sub">triage, hunt, reports</text>
+  </g>
+  <path class="logflow" marker-end="url(#arrow)" d="M490,474 L490,414"/>
+  <text x="500" y="452" class="lbl">HTTPS</text>
+
+  <!-- legend -->
+  <g transform="translate(700,470)">
+    <rect x="0" y="0" width="210" height="76" fill="#ffffff" stroke="#cdd9e5" rx="6"/>
+    <text x="12" y="20" font-size="12" font-weight="700" fill="#333">Legend</text>
+    <line x1="12" y1="38" x2="44" y2="38" class="logflow" marker-end="url(#arrow)"/>
+    <text x="52" y="42" font-size="11" fill="#555">log / data flow</text>
+    <line x1="12" y1="60" x2="44" y2="60" class="attack" marker-end="url(#arrowred)"/>
+    <text x="52" y="64" font-size="11" fill="#555">simulated attack</text>
+  </g>
+</svg>

@@ -1,0 +1,25 @@
+title: LAB R05 - Port Scan Detected by Suricata
+id: 903fe2cf-a6ce-5cc7-811f-f3fe63bf071d
+description: |
+    Suricata alert from the custom LAB SCAN rules (config/suricata/local.rules)
+    or Emerging Threats SCAN signatures. Uses a custom logsource - map it to your
+    Suricata eve.json index. Wazuh equivalent - rule 100120.
+author: <YOUR NAME>
+date: 2026-11-29
+status: experimental
+tags:
+    - attack.discovery
+    - attack.t1046
+logsource:
+    product: suricata
+    category: ids
+detection:
+    selection:
+        event_type: alert
+        alert.signature|startswith:
+            - 'LAB SCAN'
+            - 'ET SCAN'
+    condition: selection
+falsepositives:
+    - Vulnerability scanners and network monitoring tools
+level: medium

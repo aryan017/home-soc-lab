@@ -1,0 +1,19 @@
+title: LAB R11 - New Local User Account Created
+id: c0008336-4b93-5c25-b217-e93fbe133e2d
+description: Security 4720. Wazuh equivalent - rule 100150.
+author: <YOUR NAME>
+date: 2026-11-29
+status: experimental
+tags:
+    - attack.persistence
+    - attack.t1136.001
+logsource:
+    product: windows
+    service: security
+detection:
+    selection:
+        EventID: 4720
+    condition: selection
+falsepositives:
+    - Helpdesk / provisioning accounts
+level: low

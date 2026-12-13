@@ -1,0 +1,2 @@
+test_id,attack,technique,expected_rules,start_utc,agent,operator_notes
+# EXAMPLE (delete this line): T01-run1,SSH brute force,T1110.001,100100;100101,2026-12-01T10:15:00Z,ubuntu-srv,hydra 24 guesses last one correct

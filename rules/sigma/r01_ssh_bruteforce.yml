@@ -1,0 +1,45 @@
+title: SSH Failed Password
+id: 0e6ceaf0-ce24-5ab9-ae31-dd204ede2eaf
+name: lab_ssh_failed_password
+description: Base rule - a single failed SSH password. Used by the correlation below.
+author: <YOUR NAME>
+date: 2026-11-29
+status: experimental
+tags:
+    - attack.credential-access
+    - attack.t1110.001
+logsource:
+    product: linux
+    service: sshd
+detection:
+    keywords:
+        - 'Failed password for'
+    condition: keywords
+falsepositives:
+    - Users mistyping passwords
+level: informational
+---
+title: LAB R01 - SSH Brute Force
+id: 271f7627-5b96-56a6-8014-e161e4bd6b9b
+description: |
+    6 or more failed SSH passwords from the same source IP within 60 seconds.
+    Wazuh equivalent - rule 100100. The group-by field depends on your parser
+    (Wazuh: srcip, Elastic: source.ip, Splunk linux_secure: src).
+author: <YOUR NAME>
+date: 2026-11-29
+status: experimental
+tags:
+    - attack.credential-access
+    - attack.t1110.001
+correlation:
+    type: event_count
+    rules:
+        - lab_ssh_failed_password
+    group-by:
+        - src_ip
+    timespan: 60s
+    condition:
+        gte: 6
+falsepositives:
+    - Automation using an expired password
+level: medium

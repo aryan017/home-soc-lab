@@ -1,0 +1,19 @@
+title: LAB R15 - Security Event Log Cleared
+id: 83ff2fc4-420f-5a2a-9087-e78206748348
+description: Event 1102 - the audit log was cleared. Wazuh equivalent - rule 100170.
+author: <YOUR NAME>
+date: 2026-11-29
+status: experimental
+tags:
+    - attack.defense-evasion
+    - attack.t1070.001
+logsource:
+    product: windows
+    service: security
+detection:
+    selection:
+        EventID: 1102
+    condition: selection
+falsepositives:
+    - Administrators clearing logs on test machines
+level: high

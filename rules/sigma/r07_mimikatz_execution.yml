@@ -1,0 +1,26 @@
+title: LAB R07 - Mimikatz Execution
+id: b1e380cb-dd31-53a4-a2c3-d43ee6cdabd4
+description: Mimikatz identified by PE metadata, which survives renaming the file. Wazuh equivalent - rule 100131.
+author: <YOUR NAME>
+date: 2026-11-29
+status: experimental
+tags:
+    - attack.credential-access
+    - attack.t1003.001
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    selection_pe:
+        - OriginalFileName: 'mimikatz.exe'
+        - Description: 'mimikatz for Windows'
+        - Product: 'mimikatz'
+    selection_cli:
+        CommandLine|contains:
+            - 'sekurlsa::'
+            - 'lsadump::'
+            - 'privilege::debug'
+    condition: 1 of selection_*
+falsepositives:
+    - Authorised red-team / penetration testing
+level: critical

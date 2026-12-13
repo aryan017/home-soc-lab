@@ -1,0 +1,1 @@
+{"win":{"system":{"eventID":"4625","channel":"Security","computer":"win10-endpoint"},"eventdata":{"targetUserName":"labuser","ipAddress":"10.10.10.40","logonType":"3","status":"0xc000006d","subStatus":"0xc000006a"}}}

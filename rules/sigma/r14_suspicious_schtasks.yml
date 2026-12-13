@@ -1,0 +1,36 @@
+title: LAB R14 - Suspicious schtasks.exe Task Creation
+id: cf5380d5-ced2-5a3c-aa5d-70fd73b306c1
+description: schtasks /create with a user-writable path or a script host as the action. Wazuh equivalent - rule 100161.
+author: <YOUR NAME>
+date: 2026-11-29
+status: experimental
+tags:
+    - attack.persistence
+    - attack.execution
+    - attack.t1053.005
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    selection_img:
+        Image|endswith: '\schtasks.exe'
+        CommandLine|contains: '/create'
+    selection_target:
+        CommandLine|contains:
+            - '\Users\Public\'
+            - '\AppData\'
+            - '\Temp\'
+            - '\ProgramData\'
+            - '\Downloads\'
+            - 'powershell'
+            - 'pwsh'
+            - 'cmd /c'
+            - 'cmd.exe /c'
+            - 'mshta'
+            - 'rundll32'
+            - 'wscript'
+            - 'cscript'
+    condition: all of selection_*
+falsepositives:
+    - Installers that stage files in ProgramData
+level: high

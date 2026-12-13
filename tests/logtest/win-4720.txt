@@ -1,0 +1,1 @@
+{"win":{"system":{"eventID":"4720","channel":"Security","computer":"win10-endpoint"},"eventdata":{"targetUserName":"svc-backup","subjectUserName":"labuser"}}}

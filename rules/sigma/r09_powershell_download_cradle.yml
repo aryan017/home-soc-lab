@@ -1,0 +1,37 @@
+title: LAB R09 - PowerShell Download Cradle
+id: c9827793-93b8-5523-9e42-bf19d9b9964b
+description: Script block (4104) contains a download primitive together with IEX or a URL. Wazuh equivalent - rule 100140.
+author: <YOUR NAME>
+date: 2026-11-29
+status: experimental
+tags:
+    - attack.execution
+    - attack.t1059.001
+    - attack.command-and-control
+    - attack.t1105
+logsource:
+    product: windows
+    category: ps_script
+    definition: 'Requires Script Block Logging'
+detection:
+    selection_download:
+        ScriptBlockText|contains:
+            - 'DownloadString'
+            - 'DownloadFile'
+            - 'DownloadData'
+            - 'Net.WebClient'
+            - 'Invoke-WebRequest'
+            - 'Invoke-RestMethod'
+            - 'Start-BitsTransfer'
+    selection_exec:
+        ScriptBlockText|contains:
+            - 'IEX'
+            - 'Invoke-Expression'
+            - 'http://'
+            - 'https://'
+    filter_gallery:
+        ScriptBlockText|contains: 'https://www.powershellgallery.com/'
+    condition: selection_download and selection_exec and not filter_gallery
+falsepositives:
+    - Admin scripts installing software or modules
+level: high

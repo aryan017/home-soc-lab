@@ -1,0 +1,60 @@
+title: SSH Accepted Login
+id: e99af837-5c78-5dac-8c83-31466b373ad5
+name: lab_ssh_accepted_login
+description: Base rule - a successful SSH login.
+author: <YOUR NAME>
+date: 2026-11-29
+status: experimental
+logsource:
+    product: linux
+    service: sshd
+detection:
+    keywords:
+        - 'Accepted password for'
+        - 'Accepted publickey for'
+    condition: keywords
+level: informational
+---
+title: SSH Brute Force Burst
+id: 20f8c209-6f26-5255-884f-984abc621a67
+name: lab_ssh_bruteforce_burst
+description: 6+ failed SSH passwords from one source within 60s (same logic as R01).
+author: <YOUR NAME>
+date: 2026-11-29
+status: experimental
+correlation:
+    type: event_count
+    rules:
+        - lab_ssh_failed_password
+    group-by:
+        - src_ip
+    timespan: 60s
+    condition:
+        gte: 6
+level: medium
+---
+title: LAB R02 - SSH Login Success After Brute Force
+id: 71c8b1b3-8a5b-5ee9-bdf7-09a6eb2e4a33
+description: |
+    A brute-force burst followed by a successful login from the same source IP
+    within 5 minutes. Requires r01_ssh_bruteforce.yml for the base rule.
+    Wazuh equivalent - rule 100101.
+author: <YOUR NAME>
+date: 2026-11-29
+status: experimental
+tags:
+    - attack.credential-access
+    - attack.t1110.001
+    - attack.initial-access
+    - attack.t1078
+correlation:
+    type: temporal_ordered
+    rules:
+        - lab_ssh_bruteforce_burst
+        - lab_ssh_accepted_login
+    group-by:
+        - src_ip
+    timespan: 5m
+falsepositives:
+    - A real user who mistyped their password several times
+level: high

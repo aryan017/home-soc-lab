@@ -1,0 +1,245 @@
+<!--
+  Home SOC Lab - custom Wazuh detection rules
+  ===========================================
+  Deploy to:   /var/ossec/etc/rules/local_rules.xml   (Wazuh 4.x manager)
+  Test with:   /var/ossec/bin/wazuh-logtest
+  Restart:     systemctl restart wazuh-manager
+
+  Rule ID range: 100100-100199 (detections), 100900-100999 (tuning, see lab_tuning_rules.xml)
+  Every rule carries <mitre> IDs and the group "lab_detection" so you can filter
+  the dashboard with:  rule.groups: lab_detection
+
+  Parent rules used (Wazuh default ruleset):
+    5760  sshd: authentication failed
+    5715  sshd: authentication success
+    60122 Windows logon failure (4625)
+    86601 Suricata alert
+  Windows rules use <if_group>windows</if_group> + an EventID match, so they work
+  for Security, Sysmon and PowerShell channels without depending on built-in
+  child rule IDs that change between Wazuh releases.
+-->
+
+<!-- ============================================================
+     CREDENTIAL ACCESS - BRUTE FORCE (T1110.001)
+     ============================================================ -->
+<group name="lab_detection,authentication,brute_force,">
+
+  <!-- R01: SSH brute force against the Ubuntu server -->
+  <rule id="100100" level="10" frequency="6" timeframe="60" ignore="120">
+    <if_matched_sid>5760</if_matched_sid>
+    <same_srcip />
+    <description>LAB R01: SSH brute force - 6+ failed passwords from $(srcip) within 60s</description>
+    <mitre>
+      <id>T1110.001</id>
+    </mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
+  <!-- R02: Successful SSH login from an IP that was just brute forcing -->
+  <rule id="100101" level="13" timeframe="300">
+    <if_sid>5715</if_sid>
+    <if_matched_sid>100100</if_matched_sid>
+    <same_srcip />
+    <description>LAB R02: SSH login SUCCESS for $(dstuser) from $(srcip) after brute force - likely compromised account</description>
+    <mitre>
+      <id>T1110.001</id>
+      <id>T1078</id>
+    </mitre>
+    <group>authentication_success,</group>
+  </rule>
+
+  <!-- R03: Windows logon brute force (RDP / SMB) - Security 4625 -->
+  <rule id="100110" level="10" frequency="8" timeframe="60" ignore="120">
+    <if_matched_sid>60122</if_matched_sid>
+    <same_field>win.eventdata.ipAddress</same_field>
+    <description>LAB R03: Windows logon brute force - 8+ failed logons (4625) from $(win.eventdata.ipAddress) within 60s</description>
+    <mitre>
+      <id>T1110.001</id>
+    </mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
+  <!-- R04: Successful network/RDP logon (4624 type 3/10) from the brute-forcing IP -->
+  <rule id="100111" level="13" timeframe="300">
+    <if_group>windows</if_group>
+    <if_matched_sid>100110</if_matched_sid>
+    <field name="win.system.eventID">^4624$</field>
+    <field name="win.eventdata.logonType">^3$|^10$</field>
+    <same_field>win.eventdata.ipAddress</same_field>
+    <description>LAB R04: Windows logon SUCCESS for $(win.eventdata.targetUserName) from $(win.eventdata.ipAddress) after brute force</description>
+    <mitre>
+      <id>T1110.001</id>
+      <id>T1078</id>
+    </mitre>
+    <group>authentication_success,</group>
+  </rule>
+
+</group>
+
+<!-- ============================================================
+     DISCOVERY - NETWORK SERVICE SCANNING (T1046)
+     ============================================================ -->
+<group name="lab_detection,ids,suricata,">
+
+  <!-- R05: Port scan seen by Suricata (custom LAB SCAN rule or ET SCAN signatures) -->
+  <rule id="100120" level="10" ignore="60">
+    <if_sid>86601</if_sid>
+    <field name="alert.signature" type="pcre2">^(LAB SCAN|ET SCAN)</field>
+    <description>LAB R05: Port scan detected - $(alert.signature) from $(src_ip) to $(dest_ip)</description>
+    <mitre>
+      <id>T1046</id>
+    </mitre>
+    <group>recon,</group>
+  </rule>
+
+</group>
+
+<!-- ============================================================
+     CREDENTIAL ACCESS - LSASS MEMORY (T1003.001)
+     ============================================================ -->
+<group name="lab_detection,windows,sysmon,credential_access,">
+
+  <!-- R06: Suspicious process handle to LSASS (Sysmon Event 10) -->
+  <rule id="100130" level="12">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^10$</field>
+    <field name="win.eventdata.targetImage" type="pcre2">(?i)\\lsass\.exe$</field>
+    <field name="win.eventdata.grantedAccess" type="pcre2">(?i)^0x(1010|1410|1418|1438|143a|1fffff|1f1fff|1f3fff)$</field>
+    <field name="win.eventdata.sourceImage" type="pcre2" negate="yes">(?i)^C:\\Windows\\System32\\(svchost|wininit|csrss|lsm|services|wbem\\WmiPrvSE)\.exe$</field>
+    <description>LAB R06: Suspicious LSASS access by $(win.eventdata.sourceImage) (GrantedAccess $(win.eventdata.grantedAccess)) - possible credential dumping</description>
+    <mitre>
+      <id>T1003.001</id>
+    </mitre>
+  </rule>
+
+  <!-- R07: Mimikatz executed - PE OriginalFileName survives renaming the binary -->
+  <rule id="100131" level="15">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^1$</field>
+    <field name="win.eventdata.originalFileName" type="pcre2">(?i)^mimikatz\.exe$</field>
+    <description>LAB R07: Mimikatz executed as $(win.eventdata.image) by $(win.eventdata.user)</description>
+    <mitre>
+      <id>T1003.001</id>
+    </mitre>
+  </rule>
+
+  <!-- R08: LSASS dump via comsvcs.dll MiniDump (living-off-the-land) -->
+  <rule id="100132" level="15">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^1$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)comsvcs(\.dll)?[^\n]*(MiniDump|#24)</field>
+    <description>LAB R08: LSASS memory dump via comsvcs.dll MiniDump: $(win.eventdata.commandLine)</description>
+    <mitre>
+      <id>T1003.001</id>
+    </mitre>
+  </rule>
+
+</group>
+
+<!-- ============================================================
+     EXECUTION - POWERSHELL (T1059.001, T1105, T1027)
+     ============================================================ -->
+<group name="lab_detection,windows,powershell,execution,">
+
+  <!-- R09: PowerShell download cradle captured by Script Block Logging (4104) -->
+  <rule id="100140" level="12">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^4104$</field>
+    <!-- both a download primitive AND (execution or a URL) must appear in the same script block -->
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?is)^(?=.*(DownloadString|DownloadFile|DownloadData|Net\.WebClient|Invoke-WebRequest|Invoke-RestMethod|Start-BitsTransfer|\biwr\b|\birm\b))(?=.*(\bIEX\b|Invoke-Expression|\.Invoke\(|https?://))</field>
+    <description>LAB R09: PowerShell download cradle in script block on $(win.system.computer)</description>
+    <mitre>
+      <id>T1059.001</id>
+      <id>T1105</id>
+    </mitre>
+  </rule>
+
+  <!-- R10: PowerShell launched with an encoded command (Sysmon Event 1) -->
+  <rule id="100141" level="10">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^1$</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\(powershell|pwsh)\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)\s[-/]e(c|n|nc|nco|ncod|ncode|ncoded|ncodedc|ncodedco|ncodedcom|ncodedcomm|ncodedcomma|ncodedcomman|ncodedcommand)?\s+[A-Za-z0-9+/=]{20,}</field>
+    <description>LAB R10: Encoded PowerShell command launched by $(win.eventdata.parentImage)</description>
+    <mitre>
+      <id>T1059.001</id>
+      <id>T1027</id>
+    </mitre>
+  </rule>
+
+</group>
+
+<!-- ============================================================
+     PERSISTENCE / PRIVILEGE - ACCOUNTS (T1136.001, T1098)
+     ============================================================ -->
+<group name="lab_detection,windows,account_changed,persistence,">
+
+  <!-- R11: New local user account created (4720) -->
+  <rule id="100150" level="8">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^4720$</field>
+    <description>LAB R11: New local account $(win.eventdata.targetUserName) created by $(win.eventdata.subjectUserName)</description>
+    <mitre>
+      <id>T1136.001</id>
+    </mitre>
+  </rule>
+
+  <!-- R12: Account added to local Administrators (4732, group SID S-1-5-32-544) -->
+  <rule id="100151" level="12">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^4732$</field>
+    <field name="win.eventdata.targetSid">^S-1-5-32-544$</field>
+    <description>LAB R12: Account $(win.eventdata.memberSid) added to local Administrators by $(win.eventdata.subjectUserName)</description>
+    <mitre>
+      <id>T1098</id>
+      <id>T1136.001</id>
+    </mitre>
+  </rule>
+
+</group>
+
+<!-- ============================================================
+     PERSISTENCE - SCHEDULED TASKS (T1053.005)
+     ============================================================ -->
+<group name="lab_detection,windows,persistence,">
+
+  <!-- R13: Scheduled task registered (Security 4698) -->
+  <rule id="100160" level="8">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^4698$</field>
+    <description>LAB R13: Scheduled task $(win.eventdata.taskName) created by $(win.eventdata.subjectUserName)</description>
+    <mitre>
+      <id>T1053.005</id>
+    </mitre>
+  </rule>
+
+  <!-- R14: schtasks.exe /create pointing at a user-writable path or a script host -->
+  <rule id="100161" level="12">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^1$</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\schtasks\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)/create.*(\\Users\\Public\\|\\AppData\\|\\Temp\\|\\ProgramData\\|\\Downloads\\|powershell|pwsh|cmd(\.exe)?\s+/c|mshta|rundll32|wscript|cscript)</field>
+    <description>LAB R14: Suspicious scheduled task via schtasks.exe: $(win.eventdata.commandLine)</description>
+    <mitre>
+      <id>T1053.005</id>
+    </mitre>
+  </rule>
+
+</group>
+
+<!-- ============================================================
+     DEFENSE EVASION - LOG CLEARING (T1070.001)
+     ============================================================ -->
+<group name="lab_detection,windows,defense_evasion,">
+
+  <!-- R15: Security event log cleared (1102) -->
+  <rule id="100170" level="12">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^1102$</field>
+    <description>LAB R15: Windows Security log cleared on $(win.system.computer)</description>
+    <mitre>
+      <id>T1070.001</id>
+    </mitre>
+  </rule>
+
+</group>

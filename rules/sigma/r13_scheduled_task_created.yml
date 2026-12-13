@@ -1,0 +1,26 @@
+title: LAB R13 - Scheduled Task Created
+id: 121e4518-89c2-5061-bc87-691e078ae0d4
+description: Security 4698 (requires Audit Other Object Access Events). Wazuh equivalent - rule 100160.
+author: <YOUR NAME>
+date: 2026-11-29
+status: experimental
+tags:
+    - attack.persistence
+    - attack.execution
+    - attack.t1053.005
+logsource:
+    product: windows
+    service: security
+detection:
+    selection:
+        EventID: 4698
+    filter_microsoft:
+        TaskName|startswith:
+            - '\Microsoft\Windows\'
+            - '\Microsoft\Office\'
+            - '\MicrosoftEdgeUpdateTask'
+            - '\OneDrive '
+    condition: selection and not filter_microsoft
+falsepositives:
+    - Software installers and updaters
+level: low

@@ -1,0 +1,278 @@
+{
+  "_comment": "Single source of truth for rule metadata. scripts/build_coverage.py turns this into the ATT&CK Navigator layer and docs/03-detection-rules.md. Keep it in sync with rules/wazuh/local_rules.xml (scripts/validate.py checks this).",
+  "rules": [
+    {
+      "id": "R01",
+      "wazuh_id": 100100,
+      "level": 10,
+      "severity": "Medium",
+      "title": "SSH brute force",
+      "techniques": [
+        "T1110.001"
+      ],
+      "log_source": "Ubuntu /var/log/auth.log (sshd)",
+      "events": "sshd 'Failed password' (Wazuh 5760)",
+      "logic": "6+ failed SSH passwords from the same source IP within 60 s. ignore=120 stops alert floods.",
+      "false_positives": "User mistyping a password repeatedly; misconfigured automation with an old key/password.",
+      "sigma": "rules/sigma/r01_ssh_bruteforce.yml",
+      "simulation": "simulations/kali/02-ssh-bruteforce.sh",
+      "report": "reports/IR-001-brute-force.md"
+    },
+    {
+      "id": "R02",
+      "wazuh_id": 100101,
+      "level": 13,
+      "severity": "High",
+      "title": "SSH login success after brute force",
+      "techniques": [
+        "T1110.001",
+        "T1078"
+      ],
+      "log_source": "Ubuntu /var/log/auth.log (sshd)",
+      "events": "sshd 'Accepted password' (Wazuh 5715) within 5 min of R01 from same IP",
+      "logic": "Correlation: an R01 alert followed by a successful login from the same source IP inside 300 s.",
+      "false_positives": "Legitimate user who fat-fingered their password 6 times, then got it right. Confirm with the user.",
+      "sigma": "rules/sigma/r02_ssh_success_after_bruteforce.yml",
+      "simulation": "simulations/kali/02-ssh-bruteforce.sh",
+      "report": "reports/IR-001-brute-force.md"
+    },
+    {
+      "id": "R03",
+      "wazuh_id": 100110,
+      "level": 10,
+      "severity": "Medium",
+      "title": "Windows logon brute force (RDP/SMB)",
+      "techniques": [
+        "T1110.001"
+      ],
+      "log_source": "Windows Security log",
+      "events": "4625 (Wazuh 60122)",
+      "logic": "8+ failed logons from the same source IP (win.eventdata.ipAddress) within 60 s.",
+      "false_positives": "Stale saved credentials on a mapped drive or service; IpAddress '-' for some local failures (excluded by same_field).",
+      "sigma": "rules/sigma/r03_windows_logon_bruteforce.yml",
+      "simulation": "simulations/kali/03-windows-bruteforce.sh",
+      "report": "reports/IR-001-brute-force.md"
+    },
+    {
+      "id": "R04",
+      "wazuh_id": 100111,
+      "level": 13,
+      "severity": "High",
+      "title": "Windows logon success after brute force",
+      "techniques": [
+        "T1110.001",
+        "T1078"
+      ],
+      "log_source": "Windows Security log",
+      "events": "4624 logon type 3/10 within 5 min of R03 from same IP",
+      "logic": "Correlation: R03 followed by a successful network (3) or RDP (10) logon from the same source IP inside 300 s.",
+      "false_positives": "Same as R02.",
+      "sigma": "rules/sigma/r04_windows_success_after_bruteforce.yml",
+      "simulation": "simulations/kali/03-windows-bruteforce.sh",
+      "report": "reports/IR-001-brute-force.md"
+    },
+    {
+      "id": "R05",
+      "wazuh_id": 100120,
+      "level": 10,
+      "severity": "Medium",
+      "title": "Port scan detected by Suricata",
+      "techniques": [
+        "T1046"
+      ],
+      "log_source": "Suricata eve.json on Ubuntu server",
+      "events": "Suricata alert (Wazuh 86601) with signature 'LAB SCAN*' or 'ET SCAN*'",
+      "logic": "Custom Suricata rule sid 9000001/9000002 (50+ SYNs or 30+ UDP probes in 10 s from one source) plus Emerging Threats SCAN signatures.",
+      "false_positives": "Vulnerability scanners, monitoring tools, backup software discovering hosts. Suppress approved scanner IPs (tuning T07).",
+      "sigma": "rules/sigma/r05_suricata_portscan.yml",
+      "simulation": "simulations/kali/01-portscan.sh",
+      "report": "reports/IR-005-port-scan.md"
+    },
+    {
+      "id": "R06",
+      "wazuh_id": 100130,
+      "level": 12,
+      "severity": "High",
+      "title": "Suspicious LSASS process access",
+      "techniques": [
+        "T1003.001"
+      ],
+      "log_source": "Sysmon",
+      "events": "Sysmon 10 (ProcessAccess) TargetImage lsass.exe",
+      "logic": "Handle to lsass.exe with a credential-theft access mask (0x1010, 0x1410, 0x1438, 0x143a, 0x1fffff ...) from a process that is not a core Windows service.",
+      "false_positives": "AV/EDR scanning, Task Manager 'create dump file', Sysmon itself. Tuned by T01/T02.",
+      "sigma": "rules/sigma/r06_lsass_access.yml",
+      "simulation": "simulations/ATTACK-PLAYBOOK.md",
+      "report": "reports/IR-002-credential-dumping.md"
+    },
+    {
+      "id": "R07",
+      "wazuh_id": 100131,
+      "level": 15,
+      "severity": "Critical",
+      "title": "Mimikatz execution",
+      "techniques": [
+        "T1003.001"
+      ],
+      "log_source": "Sysmon",
+      "events": "Sysmon 1 (ProcessCreate) OriginalFileName mimikatz.exe",
+      "logic": "Matches the PE header OriginalFileName, so renaming mimikatz.exe does not evade it.",
+      "false_positives": "Essentially none outside authorised red-team work.",
+      "sigma": "rules/sigma/r07_mimikatz_execution.yml",
+      "simulation": "simulations/ATTACK-PLAYBOOK.md",
+      "report": "reports/IR-002-credential-dumping.md"
+    },
+    {
+      "id": "R08",
+      "wazuh_id": 100132,
+      "level": 15,
+      "severity": "Critical",
+      "title": "LSASS dump via comsvcs.dll MiniDump",
+      "techniques": [
+        "T1003.001"
+      ],
+      "log_source": "Sysmon",
+      "events": "Sysmon 1 command line contains comsvcs + MiniDump / #24",
+      "logic": "Living-off-the-land dump with rundll32 + comsvcs.dll - catches dumping even without Mimikatz on disk.",
+      "false_positives": "Very rare; some troubleshooting scripts. Always investigate.",
+      "sigma": "rules/sigma/r08_comsvcs_minidump.yml",
+      "simulation": "simulations/ATTACK-PLAYBOOK.md",
+      "report": "reports/IR-002-credential-dumping.md"
+    },
+    {
+      "id": "R09",
+      "wazuh_id": 100140,
+      "level": 12,
+      "severity": "High",
+      "title": "PowerShell download cradle",
+      "techniques": [
+        "T1059.001",
+        "T1105"
+      ],
+      "log_source": "Microsoft-Windows-PowerShell/Operational",
+      "events": "4104 (Script Block Logging)",
+      "logic": "Same script block contains a download primitive (Net.WebClient, DownloadString, Invoke-WebRequest, iwr, BITS ...) AND either IEX/Invoke-Expression or a URL. Script block logging records the de-obfuscated code, so -enc does not hide it.",
+      "false_positives": "Admin scripts installing modules, package managers, Windows Update helpers. Tuned by T06.",
+      "sigma": "rules/sigma/r09_powershell_download_cradle.yml",
+      "simulation": "simulations/windows/05-powershell-download.ps1",
+      "report": "reports/IR-003-powershell-download.md"
+    },
+    {
+      "id": "R10",
+      "wazuh_id": 100141,
+      "level": 10,
+      "severity": "Medium",
+      "title": "Encoded PowerShell command",
+      "techniques": [
+        "T1059.001",
+        "T1027"
+      ],
+      "log_source": "Sysmon",
+      "events": "Sysmon 1 powershell.exe/pwsh.exe with -e/-enc/-EncodedCommand + base64",
+      "logic": "Any abbreviation of -EncodedCommand followed by a base64 blob of 20+ characters.",
+      "false_positives": "Management agents (SCCM, Intune, some RMM tools) use -EncodedCommand legitimately. Tuned by T05.",
+      "sigma": "rules/sigma/r10_encoded_powershell.yml",
+      "simulation": "simulations/windows/05-powershell-download.ps1",
+      "report": "reports/IR-003-powershell-download.md"
+    },
+    {
+      "id": "R11",
+      "wazuh_id": 100150,
+      "level": 8,
+      "severity": "Low",
+      "title": "New local user account created",
+      "techniques": [
+        "T1136.001"
+      ],
+      "log_source": "Windows Security log",
+      "events": "4720",
+      "logic": "Any local account creation. Low severity alone; escalates in context with R12.",
+      "false_positives": "Helpdesk / provisioning. In a real estate, exclude the provisioning service account.",
+      "sigma": "rules/sigma/r11_local_user_created.yml",
+      "simulation": "simulations/windows/06-persistence.ps1",
+      "report": "reports/IR-004-persistence.md"
+    },
+    {
+      "id": "R12",
+      "wazuh_id": 100151,
+      "level": 12,
+      "severity": "High",
+      "title": "Account added to local Administrators",
+      "techniques": [
+        "T1098",
+        "T1136.001"
+      ],
+      "log_source": "Windows Security log",
+      "events": "4732 with TargetSid S-1-5-32-544",
+      "logic": "Membership change of the built-in Administrators group (SID match, so it works on non-English Windows).",
+      "false_positives": "Approved admin changes - check against change tickets.",
+      "sigma": "rules/sigma/r12_added_to_administrators.yml",
+      "simulation": "simulations/windows/06-persistence.ps1",
+      "report": "reports/IR-004-persistence.md"
+    },
+    {
+      "id": "R13",
+      "wazuh_id": 100160,
+      "level": 8,
+      "severity": "Low",
+      "title": "Scheduled task created",
+      "techniques": [
+        "T1053.005"
+      ],
+      "log_source": "Windows Security log",
+      "events": "4698 (needs 'Audit Other Object Access Events')",
+      "logic": "Any new scheduled task. Noisy by nature - built-in Microsoft and updater tasks tuned out by T03/T04.",
+      "false_positives": "Windows Update, Edge/OneDrive/Google updaters, software installers.",
+      "sigma": "rules/sigma/r13_scheduled_task_created.yml",
+      "simulation": "simulations/windows/06-persistence.ps1",
+      "report": "reports/IR-004-persistence.md"
+    },
+    {
+      "id": "R14",
+      "wazuh_id": 100161,
+      "level": 12,
+      "severity": "High",
+      "title": "Suspicious schtasks.exe /create",
+      "techniques": [
+        "T1053.005"
+      ],
+      "log_source": "Sysmon",
+      "events": "Sysmon 1 schtasks.exe /create with user-writable path or script host",
+      "logic": "Task action points to Users\\Public, AppData, Temp, ProgramData or Downloads, or launches powershell/cmd /c/mshta/rundll32/wscript.",
+      "false_positives": "Some installers stage in ProgramData. Review the task action.",
+      "sigma": "rules/sigma/r14_suspicious_schtasks.yml",
+      "simulation": "simulations/windows/06-persistence.ps1",
+      "report": "reports/IR-004-persistence.md"
+    },
+    {
+      "id": "R15",
+      "wazuh_id": 100170,
+      "level": 12,
+      "severity": "High",
+      "title": "Security event log cleared",
+      "techniques": [
+        "T1070.001"
+      ],
+      "log_source": "Windows Security log",
+      "events": "1102",
+      "logic": "Always logged by Windows regardless of audit policy. Because logs were already forwarded, the SIEM keeps the evidence the attacker tried to delete.",
+      "false_positives": "Rare: admins clearing logs on a lab/test box.",
+      "sigma": "rules/sigma/r15_security_log_cleared.yml",
+      "simulation": "simulations/windows/06-persistence.ps1",
+      "report": "reports/IR-004-persistence.md"
+    }
+  ],
+  "technique_names": {
+    "T1003.001": "OS Credential Dumping: LSASS Memory",
+    "T1027": "Obfuscated Files or Information",
+    "T1046": "Network Service Discovery",
+    "T1053.005": "Scheduled Task/Job: Scheduled Task",
+    "T1059.001": "Command and Scripting Interpreter: PowerShell",
+    "T1070.001": "Indicator Removal: Clear Windows Event Logs",
+    "T1078": "Valid Accounts",
+    "T1098": "Account Manipulation",
+    "T1105": "Ingress Tool Transfer",
+    "T1110.001": "Brute Force: Password Guessing",
+    "T1136.001": "Create Account: Local Account"
+  }
+}

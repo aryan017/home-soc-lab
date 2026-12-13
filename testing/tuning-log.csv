@@ -1,0 +1,3 @@
+rule_id,phase,window,total_alerts,true_positives,false_positives,change,notes
+# EXAMPLE (delete this line): 100160,before,7 days baseline,41,3,38,none,Edge/OneDrive updater tasks + \Microsoft\Windows\ tasks
+# EXAMPLE (delete this line): 100160,after,7 days post-tuning,3,3,0,T03+T04 added,all 3 test runs still alert

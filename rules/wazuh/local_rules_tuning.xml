@@ -1,0 +1,69 @@
+<!--
+  Home SOC Lab - tuning / suppression rules
+  =========================================
+  Deploy to: /var/ossec/etc/rules/local_rules_tuning.xml
+  (the name must sort AFTER local_rules.xml so the parent rules already exist)
+
+  Pattern: a level-0 child rule under a detection rule. If the child matches,
+  the event is classified as the child (level 0 = no alert) instead of the parent.
+  This keeps every exclusion visible, versioned and reviewable - write down WHY
+  in the comment and log it in testing/tuning-log.md.
+
+  Rules below are STARTING POINTS. Only enable an exclusion after you have seen
+  the false positive in your own baseline data (docs/04-testing-and-tuning.md).
+-->
+<group name="lab_tuning,">
+
+  <!-- T01 -> R06: Microsoft Defender opens LSASS handles during scans -->
+  <rule id="100900" level="0">
+    <if_sid>100130</if_sid>
+    <field name="win.eventdata.sourceImage" type="pcre2">(?i)^C:\\ProgramData\\Microsoft\\Windows Defender\\Platform\\[^\\]+\\MsMpEng\.exe$</field>
+    <description>LAB TUNING T01: Defender LSASS access suppressed</description>
+  </rule>
+
+  <!-- T02 -> R06: Sysmon / Task Manager / Wazuh agent opening LSASS -->
+  <rule id="100901" level="0">
+    <if_sid>100130</if_sid>
+    <field name="win.eventdata.sourceImage" type="pcre2">(?i)^C:\\(Windows\\(Sysmon64?|System32\\Taskmgr)\.exe|Program Files( \(x86\))?\\ossec-agent\\wazuh-agent\.exe)$</field>
+    <description>LAB TUNING T02: Known system tool LSASS access suppressed</description>
+  </rule>
+
+  <!-- T03 -> R13: Built-in Windows maintenance tasks (\Microsoft\Windows\...) registered by SYSTEM -->
+  <rule id="100902" level="0">
+    <if_sid>100160</if_sid>
+    <field name="win.eventdata.taskName" type="pcre2">(?i)^\\Microsoft\\(Windows|Office|EdgeUpdate)\\</field>
+    <field name="win.eventdata.subjectUserSid">^S-1-5-18$</field>
+    <description>LAB TUNING T03: Built-in Microsoft scheduled task suppressed</description>
+  </rule>
+
+  <!-- T04 -> R13: Edge / OneDrive / Google updater tasks -->
+  <rule id="100903" level="0">
+    <if_sid>100160</if_sid>
+    <field name="win.eventdata.taskName" type="pcre2">(?i)^\\(MicrosoftEdgeUpdateTask|OneDrive (Standalone Update|Reporting|Per-Machine)|GoogleUpdateTask)</field>
+    <description>LAB TUNING T04: Browser / OneDrive updater task suppressed</description>
+  </rule>
+
+  <!-- T05 -> R10: Encoded PowerShell started by the Wazuh agent or Windows Defender itself -->
+  <rule id="100904" level="0">
+    <if_sid>100141</if_sid>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)(\\ossec-agent\\|\\Windows Defender\\|\\Microsoft\\Windows Defender Advanced Threat Protection\\)</field>
+    <description>LAB TUNING T05: Encoded PowerShell from trusted agent suppressed</description>
+  </rule>
+
+  <!-- T06 -> R09: Windows Update / PowerShellGet module installs from the PowerShell Gallery -->
+  <rule id="100905" level="0">
+    <if_sid>100140</if_sid>
+    <!-- trusted URL present AND no IEX / Invoke-Expression anywhere in the block -->
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?is)^(?!.*(\bIEX\b|Invoke-Expression)).*https://(www\.powershellgallery\.com|go\.microsoft\.com/fwlink)/</field>
+    <description>LAB TUNING T06: PowerShell Gallery / Microsoft fwlink download suppressed</description>
+  </rule>
+
+  <!-- T07 -> R05: Approved scanner (e.g. the SIEM running vulnerability scans) -->
+  <!-- Replace 10.10.10.10 with the IP of anything you deliberately scan from. -->
+  <rule id="100906" level="0">
+    <if_sid>100120</if_sid>
+    <field name="src_ip">^10\.10\.10\.10$</field>
+    <description>LAB TUNING T07: Approved internal scanner suppressed</description>
+  </rule>
+
+</group>

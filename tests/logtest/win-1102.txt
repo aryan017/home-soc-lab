@@ -1,0 +1,1 @@
+{"win":{"system":{"eventID":"1102","channel":"Security","computer":"win10-endpoint"},"eventdata":{"subjectUserName":"labuser"}}}

@@ -1,0 +1,25 @@
+title: LAB R08 - LSASS Dump via comsvcs.dll MiniDump
+id: d2e41962-ebf8-5c80-b6da-f9b1e7474603
+description: rundll32 + comsvcs.dll MiniDump export used to dump process memory. Wazuh equivalent - rule 100132.
+author: <YOUR NAME>
+date: 2026-11-29
+status: experimental
+tags:
+    - attack.credential-access
+    - attack.t1003.001
+    - attack.defense-evasion
+    - attack.t1218.011
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    selection:
+        CommandLine|contains: 'comsvcs'
+    selection_export:
+        CommandLine|contains:
+            - 'MiniDump'
+            - '#24'
+    condition: selection and selection_export
+falsepositives:
+    - Rare troubleshooting scripts
+level: critical

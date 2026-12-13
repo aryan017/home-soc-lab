@@ -1,0 +1,42 @@
+title: Windows Failed Logon
+id: ca7c2fe4-0e9e-58e5-ac5d-e44f7bd2cd81
+name: lab_windows_failed_logon
+description: Base rule - Security 4625 with a source IP.
+author: <YOUR NAME>
+date: 2026-11-29
+status: experimental
+logsource:
+    product: windows
+    service: security
+detection:
+    selection:
+        EventID: 4625
+    filter_no_ip:
+        IpAddress:
+            - '-'
+            - '127.0.0.1'
+            - '::1'
+    condition: selection and not filter_no_ip
+level: informational
+---
+title: LAB R03 - Windows Logon Brute Force
+id: 9565e60c-1c11-54b5-9247-2bdba6b7969e
+description: 8+ failed logons from the same IP within 60 seconds. Wazuh equivalent - rule 100110.
+author: <YOUR NAME>
+date: 2026-11-29
+status: experimental
+tags:
+    - attack.credential-access
+    - attack.t1110.001
+correlation:
+    type: event_count
+    rules:
+        - lab_windows_failed_logon
+    group-by:
+        - IpAddress
+    timespan: 60s
+    condition:
+        gte: 8
+falsepositives:
+    - Stale saved credentials on a service or mapped drive
+level: medium
